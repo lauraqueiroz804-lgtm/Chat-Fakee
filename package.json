@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "expres": "^0.0.5",
+    "express": "^5.3.0",
+    "http": "^0.0.1-security",
+    "socket.io": "^4.8.4"
+  }
+}

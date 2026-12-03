@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu Chat</title>
+
+  <link rel="stylesheet" href="style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+
+  <!-- TELA DE ENTRADA -->
+  <section class="tela-entrada" id="telaEntrada">
+
+    <div class="caixa-entrada">
+      <h1>Bem-vindo ao Chat</h1>
+      <p>Digite seu nome para começar a conversar.</p>
+
+      <input type="text" id="nomeUsuario" placeholder="Seu nome ou apelido" maxlength="20">
+
+      <button id="btnEntrar">Entrar no chat</button>
+    </div>
+
+  </section>
+
+  <!-- CHAT PRINCIPAL -->
+  <main class="container" id="chatPrincipal" style="display: none;">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+      <h2>Meu Chat</h2>
+
+      <p class="usuario-logado">
+        Conectado como:
+        <strong id="nomeLogado"></strong>
+      </p>
+
+      <button id="btnCriarGrupo" class="botao-grupo">
+        + Criar grupo
+      </button>
+    </aside>
+
+    <!-- LISTA DE CONVERSAS -->
+    <section class="conversas">
+
+      <h3>Conversas privadas</h3>
+      <div id="listaUsuarios"></div>
+
+      <h3 class="titulo-grupos">Meus grupos</h3>
+      <div id="listaGrupos"></div>
+
+    </section>
+
+    <!-- ÁREA DO CHAT -->
+    <section class="chat">
+
+      <header class="chat-header">
+        <h2 id="nomeConversa">Selecione uma conversa</h2>
+      </header>
+
+      <div class="mensagens" id="mensagens">
+        <div class="boas-vindas" id="boasVindas">
+          <h2>Olá!</h2>
+          <p>Escolha alguém ou um grupo para começar a conversar.</p>
+        </div>
+      </div>
+
+      <form class="form-mensagem" id="formMensagem">
+
+        <input type="text" id="campoMensagem" placeholder="Digite sua mensagem..." autocomplete="off">
+
+        <button type="submit">Enviar</button>
+
+      </form>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL DE CRIAR GRUPO -->
+  <div class="modal" id="modalGrupo">
+
+    <div class="modal-conteudo">
+
+      <h2>Criar grupo</h2>
+
+      <input type="text" id="nomeGrupo" placeholder="Nome do grupo" maxlength="30">
+
+      <p>Selecione os participantes:</p>
+
+      <div id="selecionarMembros"></div>
+
+      <div class="botoes-modal">
+        <button id="btnCancelarGrupo" type="button">
+          Cancelar
+        </button>
+
+        <button id="btnConfirmarGrupo" type="button">
+          Criar grupo
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    let socket;
+    let nomeAtual = '';
+    let conversaSelecionada = false;
+
+    const telaEntrada = document.getElementById('telaEntrada');
+    const chatPrincipal = document.getElementById('chatPrincipal');
+
+    const campoNome = document.getElementById('nomeUsuario');
+    const btnEntrar = document.getElementById('btnEntrar');
+
+    const listaUsuarios = document.getElementById('listaUsuarios');
+    const listaGrupos = document.getElementById('listaGrupos');
+
+    const mensagens = document.getElementById('mensagens');
+    const nomeConversa = document.getElementById('nomeConversa');
+
+    const formMensagem = document.getElementById('formMensagem');
+    const campoMensagem = document.getElementById('campoMensagem');
+
+    const modalGrupo = document.getElementById('modalGrupo');
+
+    // ENTRAR NO CHAT
+    btnEntrar.addEventListener('click', entrarNoChat);
+
+    campoNome.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Enter') {
+        entrarNoChat();
+      }
+    });
+
+    function entrarNoChat() {
+      const nome = campoNome.value.trim();
+
+      if (nome.length < 2) {
+        alert('Digite um nome com pelo menos 2 caracteres.');
+        return;
+      }
+
+      btnEntrar.disabled = true;
+
+      socket = io();
+
+      // Quando conectar ao servidor
+      socket.on('connect', () => {
+        socket.emit('entrar', nome);
+      });
+
+      socket.on('entrada ok', (nomeRecebido) => {
+        nomeAtual = nomeRecebido;
+
+        telaEntrada.style.display = 'none';
+        chatPrincipal.style.display = 'flex';
+
+        document.getElementById('nomeLogado').textContent = nomeAtual;
+      });
+
+      socket.on('erro', (mensagem) => {
+        alert(mensagem);
+      });
+
+      socket.on('disconnect', () => {
+        conversaSelecionada = false;
+        nomeConversa.textContent = 'Conexão perdida';
+      });
+
+      // Receber usuários e grupos
+      socket.on('dados iniciais', (dados) => {
+        carregarUsuarios(dados.usuarios);
+        carregarGrupos(dados.grupos);
+      });
+
+      socket.on('historico', (dados) => {
+
+        // Confere se o histórico pertence à conversa aberta
+        if (dados.conversaId !== conversaAtualId) return;
+
+        mensagens.innerHTML = '';
+
+        dados.mensagens.forEach(mensagem => {
+          mostrarMensagem(mensagem);
+        });
+      });
+
+      socket.on('nova mensagem', (mensagem) => {
+
+        // Não mostra mensagens de outras conversas
+        if (mensagem.conversaId !== conversaAtualId) return;
+
+        mostrarMensagem(mensagem);
+      });
+
+      // Grupo criado
+      socket.on('grupo criado', (grupo) => {
+        abrirGrupo(grupo.id, grupo.nome);
+      });
+    }
+
+    // LISTAR USUÁRIOS
+    function carregarUsuarios(usuarios) {
+      listaUsuarios.innerHTML = '';
+
+      if (usuarios.length === 0) {
+        listaUsuarios.textContent = 'Nenhum usuário conectado.';
+        return;
+      }
+
+      usuarios.forEach(usuario => {
+        const botao = document.createElement('button');
+
+        botao.className = 'item-conversa';
+        botao.textContent = '● ' + usuario;
+
+        botao.addEventListener('click', () => {
+          abrirPrivado(usuario);
+        });
+
+        listaUsuarios.appendChild(botao);
+      });
+    }
+
+    // LISTAR GRUPOS
+    function carregarGrupos(grupos) {
+      listaGrupos.innerHTML = '';
+
+      if (grupos.length === 0) {
+        listaGrupos.textContent = 'Você ainda não participa de grupos.';
+        return;
+      }
+
+      grupos.forEach(grupo => {
+        const botao = document.createElement('button');
+
+        botao.className = 'item-conversa';
+        botao.textContent = '👥 ' + grupo.nome;
+
+        botao.addEventListener('click', () => {
+          abrirGrupo(grupo.id, grupo.nome);
+        });
+
+        listaGrupos.appendChild(botao);
+      });
+    }
+
+    // ABRIR CONVERSA PRIVADA
+    function abrirPrivado(usuario) {
+      if (!socket) return;
+
+      const nomes = [
+        nomeAtual.trim().toLowerCase(),
+        usuario.trim().toLowerCase()
+      ].sort();
+
+      conversaAtualId = `privada:${nomes[0]}:${nomes[1]}`;
+
+      conversaSelecionada = true;
+      nomeConversa.textContent = usuario;
+      mensagens.innerHTML = '';
+
+      socket.emit('entrar conversa', {
+        tipo: 'privada',
+        usuario: usuario
+      });
+    }
+
+    // ABRIR GRUPO
+    function abrirGrupo(id, nome) {
+      if (!socket) return;
+
+      conversaAtualId = `grupo:${id}`;
+
+      conversaSelecionada = true;
+      nomeConversa.textContent = nome;
+      mensagens.innerHTML = '';
+
+      socket.emit('entrar conversa', {
+        tipo: 'grupo',
+        id: id
+      });
+    }
+    // MOSTRAR MENSAGEM NA TELA
+    function mostrarMensagem(mensagem) {
+      const div = document.createElement('div');
+
+      div.classList.add('mensagem');
+
+      if (mensagem.nome === nomeAtual) {
+        div.classList.add('minha-mensagem');
+      } else {
+        div.classList.add('outra-mensagem');
+      }
+
+      const nome = document.createElement('strong');
+      nome.textContent = mensagem.nome;
+
+      const texto = document.createElement('p');
+      texto.textContent = mensagem.texto;
+
+      const horario = document.createElement('small');
+      horario.textContent = mensagem.horario;
+
+      div.appendChild(nome);
+      div.appendChild(texto);
+      div.appendChild(horario);
+
+      mensagens.appendChild(div);
+
+      mensagens.scrollTop = mensagens.scrollHeight;
+    }
+
+    // ENVIAR MENSAGEM
+    formMensagem.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+
+      const texto = campoMensagem.value.trim();
+
+      if (!texto) return;
+
+      if (!conversaSelecionada) {
+        alert('Selecione uma conversa primeiro.');
+        return;
+      }
+
+      socket.emit('enviar mensagem', texto);
+
+      campoMensagem.value = '';
+      campoMensagem.focus();
+    });
+
+    // ABRIR MODAL DE GRUPO
+    document.getElementById('btnCriarGrupo').addEventListener('click', () => {
+      modalGrupo.style.display = 'flex';
+      atualizarSelecaoMembros();
+    });
+
+    // CANCELAR CRIAÇÃO
+    document.getElementById('btnCancelarGrupo').addEventListener('click', () => {
+      modalGrupo.style.display = 'none';
+    });
+
+    // LISTAR PARTICIPANTES DISPONÍVEIS
+    function atualizarSelecaoMembros() {
+      const area = document.getElementById('selecionarMembros');
+
+      area.innerHTML = '';
+
+      const usuarios = [...document.querySelectorAll('#listaUsuarios .item-conversa')];
+
+      if (usuarios.length === 0) {
+        area.textContent = 'Não há outros usuários conectados.';
+        return;
+      }
+
+      usuarios.forEach(botao => {
+        const nome = botao.textContent.replace('● ', '');
+
+        const label = document.createElement('label');
+        label.className = 'opcao-membro';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = nome;
+
+        const texto = document.createElement('span');
+        texto.textContent = nome;
+
+        label.appendChild(checkbox);
+        label.appendChild(texto);
+
+        area.appendChild(label);
+      });
+    }
+
+    // CONFIRMAR CRIAÇÃO DO GRUPO
+    document.getElementById('btnConfirmarGrupo').addEventListener('click', () => {
+      const nome = document.getElementById('nomeGrupo').value.trim();
+
+      const selecionados = [
+        ...document.querySelectorAll('#selecionarMembros input:checked')
+      ].map(checkbox => checkbox.value);
+
+      if (nome.length < 2) {
+        alert('Digite um nome para o grupo.');
+        return;
+      }
+
+      if (selecionados.length === 0) {
+        alert('Selecione pelo menos uma pessoa.');
+        return;
+      }
+
+      socket.emit('criar grupo', {
+        nome: nome,
+        membros: selecionados
+      });
+
+      document.getElementById('nomeGrupo').value = '';
+      modalGrupo.style.display = 'none';
+    });
+    let conversaAtualId = null;
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,385 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #000;
+    color: #f5f5f5;
+    font-family: Arial, Helvetica, sans-serif;
+    height: 100vh;
+}
+
+/* TELA DE ENTRADA */
+
+.tela-entrada {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.caixa-entrada {
+    background: #171717;
+    padding: 40px;
+    border-radius: 15px;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+}
+
+.caixa-entrada h1 {
+    margin-bottom: 15px;
+}
+
+.caixa-entrada p {
+    color: #aaa;
+    margin-bottom: 25px;
+}
+
+.caixa-entrada input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    background: #252525;
+    color: white;
+    margin-bottom: 15px;
+}
+
+.caixa-entrada button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: #a02bd5;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* CHAT PRINCIPAL */
+
+.container {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+}
+
+/* MENU LATERAL */
+
+.sidebar {
+    width: 220px;
+    background: #111;
+    padding: 25px 15px;
+    border-right: 1px solid #292929;
+}
+
+.sidebar h2 {
+    margin-bottom: 25px;
+}
+
+.usuario-logado {
+    color: #aaa;
+    font-size: 13px;
+    margin-bottom: 25px;
+    overflow-wrap: anywhere;
+}
+
+.usuario-logado strong {
+    color: white;
+}
+
+.botao-grupo {
+    width: 100%;
+    padding: 12px;
+    background: #a02bd5;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+}
+
+/* LISTA DE CONVERSAS */
+
+.conversas {
+    width: 280px;
+    background: #171717;
+    padding: 20px 15px;
+    border-right: 1px solid #292929;
+    overflow-y: auto;
+}
+
+.conversas h3 {
+    font-size: 15px;
+    margin-bottom: 15px;
+}
+
+.titulo-grupos {
+    margin-top: 30px;
+}
+
+.item-conversa {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: #ddd;
+    padding: 13px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.item-conversa:hover {
+    background: #292929;
+    color: white;
+}
+
+/* ÁREA DO CHAT */
+
+.chat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.chat-header {
+    height: 75px;
+    display: flex;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #292929;
+}
+
+.chat-header h2 {
+    font-size: 18px;
+}
+
+.mensagens {
+    flex: 1;
+    padding: 25px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.boas-vindas {
+    margin: auto;
+    text-align: center;
+    color: #aaa;
+}
+
+.boas-vindas h2 {
+    color: white;
+    margin-bottom: 10px;
+}
+
+/* MENSAGENS */
+
+.mensagem {
+    max-width: 65%;
+    padding: 12px 15px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.mensagem strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 7px;
+}
+
+.mensagem p {
+    line-height: 1.4;
+}
+
+.mensagem small {
+    display: block;
+    text-align: right;
+    margin-top: 7px;
+    color: #ccc;
+    font-size: 10px;
+}
+
+.minha-mensagem {
+    align-self: flex-end;
+    background: #7625a0;
+}
+
+.outra-mensagem {
+    align-self: flex-start;
+    background: #292929;
+}
+
+/* CAMPO DE ENVIO */
+
+.form-mensagem {
+    display: flex;
+    gap: 10px;
+    padding: 15px;
+    border-top: 1px solid #292929;
+}
+
+.form-mensagem input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #444;
+    border-radius: 25px;
+    background: #202020;
+    color: white;
+    outline: none;
+}
+
+.form-mensagem button {
+    padding: 0 22px;
+    border: none;
+    border-radius: 25px;
+    background: #a02bd5;
+    color: white;
+    cursor: pointer;
+}
+
+/* MODAL DE GRUPO */
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    z-index: 10;
+}
+
+.modal-conteudo {
+    width: 100%;
+    max-width: 400px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #1c1c1c;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.modal-conteudo h2 {
+    margin-bottom: 20px;
+}
+
+.modal-conteudo > input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 20px;
+    background: #292929;
+    border: 1px solid #444;
+    border-radius: 7px;
+    color: white;
+}
+
+.modal-conteudo > p {
+    margin-bottom: 12px;
+}
+
+.opcao-membro {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    color: #ddd;
+}
+
+.botoes-modal {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.botoes-modal button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    color: white;
+    background: #333;
+}
+
+#btnConfirmarGrupo {
+    background: #a02bd5;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 750px) {
+    .sidebar {
+        width: 150px;
+        padding: 15px 10px;
+    }
+
+    .conversas {
+        width: 210px;
+        padding: 15px 10px;
+    }
+
+    .mensagem {
+        max-width: 85%;
+    }
+}
+
+@media (max-width: 550px) {
+    .container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 12px;
+        border-right: none;
+        border-bottom: 1px solid #292929;
+    }
+
+    .sidebar h2 {
+        margin-bottom: 8px;
+    }
+
+    .usuario-logado {
+        margin-bottom: 10px;
+    }
+
+    .botao-grupo {
+        max-width: 180px;
+    }
+
+    .conversas {
+        width: 100%;
+        max-height: 190px;
+        border-right: none;
+        border-bottom: 1px solid #292929;
+    }
+
+    .chat {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .mensagens {
+        padding: 15px;
+    }
+
+    .chat-header {
+        height: 55px;
+        padding: 12px;
+    }
+
+    .form-mensagem {
+        padding: 10px;
+    }
+}
